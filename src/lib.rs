@@ -309,7 +309,7 @@ fn lex(source: &str) -> Result<Vec<Token>, ImportError> {
             });
             continue;
         }
-        if "{}[](),;@+-*/>".contains(ch) {
+        if "{}[](),;@+-*/>=".contains(ch) {
             tokens.push(Token {
                 kind: TokenKind::Symbol(ch),
                 line,
