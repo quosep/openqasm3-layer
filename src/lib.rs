@@ -8,9 +8,17 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum ImportError {
     #[error("OpenQASM 3 syntax error at {line}:{column}: {message}")]
-    Syntax { line: usize, column: usize, message: String },
+    Syntax {
+        line: usize,
+        column: usize,
+        message: String,
+    },
     #[error("unsupported OpenQASM 3 construct at {line}:{column}: {construct}")]
-    Unsupported { line: usize, column: usize, construct: String },
+    Unsupported {
+        line: usize,
+        column: usize,
+        construct: String,
+    },
     #[error("imported circuit violates QCI 1.0: {0}")]
     InvalidCircuit(#[from] quosep_qci::ValidationError),
 }
@@ -54,7 +62,11 @@ pub fn to_openqasm(circuit: &Circuit) -> Result<String, ExportError> {
         match operation {
             Operation::Gate(gate) => {
                 for control in &gate.controls {
-                    out.push_str(if control.value { "ctrl @ " } else { "negctrl @ " });
+                    out.push_str(if control.value {
+                        "ctrl @ "
+                    } else {
+                        "negctrl @ "
+                    });
                 }
                 out.push_str(gate_name(gate.gate));
                 if !gate.params.is_empty() {
@@ -234,7 +246,11 @@ fn lex(source: &str) -> Result<Vec<Token>, ImportError> {
                     message: "unterminated string literal".into(),
                 });
             }
-            tokens.push(Token { kind: TokenKind::String(value), line: start_line, column: start_column });
+            tokens.push(Token {
+                kind: TokenKind::String(value),
+                line: start_line,
+                column: start_column,
+            });
             continue;
         }
         if ch.is_ascii_alphabetic() || ch == '_' {
@@ -245,7 +261,11 @@ fn lex(source: &str) -> Result<Vec<Token>, ImportError> {
                 i += 1;
                 column += 1;
             }
-            let end = if i < chars.len() { chars[i].0 } else { source.len() };
+            let end = if i < chars.len() {
+                chars[i].0
+            } else {
+                source.len()
+            };
             tokens.push(Token {
                 kind: TokenKind::Ident(source[start..end].to_string()),
                 line: start_line,
@@ -263,7 +283,9 @@ fn lex(source: &str) -> Result<Vec<Token>, ImportError> {
                     i += 1;
                     column += 1;
                 } else if (c == 'e' || c == 'E')
-                    && chars.get(i + 1).is_some_and(|(_, n)| n.is_ascii_digit() || *n == '+' || *n == '-')
+                    && chars
+                        .get(i + 1)
+                        .is_some_and(|(_, n)| n.is_ascii_digit() || *n == '+' || *n == '-')
                 {
                     i += 1;
                     column += 1;
@@ -275,7 +297,11 @@ fn lex(source: &str) -> Result<Vec<Token>, ImportError> {
                     break;
                 }
             }
-            let end = if i < chars.len() { chars[i].0 } else { source.len() };
+            let end = if i < chars.len() {
+                chars[i].0
+            } else {
+                source.len()
+            };
             tokens.push(Token {
                 kind: TokenKind::Number(source[start..end].to_string()),
                 line: start_line,
@@ -284,7 +310,11 @@ fn lex(source: &str) -> Result<Vec<Token>, ImportError> {
             continue;
         }
         if "{}[](),;@+-*/".contains(ch) {
-            tokens.push(Token { kind: TokenKind::Symbol(ch), line, column });
+            tokens.push(Token {
+                kind: TokenKind::Symbol(ch),
+                line,
+                column,
+            });
             i += 1;
             column += 1;
             continue;
@@ -295,7 +325,11 @@ fn lex(source: &str) -> Result<Vec<Token>, ImportError> {
             construct: format!("character {ch:?}"),
         });
     }
-    tokens.push(Token { kind: TokenKind::End, line, column });
+    tokens.push(Token {
+        kind: TokenKind::End,
+        line,
+        column,
+    });
     Ok(tokens)
 }
 
@@ -339,10 +373,18 @@ impl Parser {
                 return self.unsupported("measurement without an explicit classical destination");
             } else if self.looks_like_measurement_assignment() {
                 self.parse_measurement_assignment()?;
-            } else if self.at_ident("if") || self.at_ident("for") || self.at_ident("while")
-                || self.at_ident("switch") || self.at_ident("def") || self.at_ident("gate")
-                || self.at_ident("const") || self.at_ident("let") || self.at_ident("input")
-                || self.at_ident("output") || self.at_ident("defcal") || self.at_ident("delay")
+            } else if self.at_ident("if")
+                || self.at_ident("for")
+                || self.at_ident("while")
+                || self.at_ident("switch")
+                || self.at_ident("def")
+                || self.at_ident("gate")
+                || self.at_ident("const")
+                || self.at_ident("let")
+                || self.at_ident("input")
+                || self.at_ident("output")
+                || self.at_ident("defcal")
+                || self.at_ident("delay")
             {
                 let construct = self.current_ident().unwrap_or("statement").to_string();
                 return self.unsupported(&construct);
@@ -387,7 +429,9 @@ impl Parser {
         let count = if self.consume_symbol('[') {
             let raw = self.expect_number()?;
             self.expect_symbol(']')?;
-            let parsed = raw.parse::<u32>().map_err(|_| self.error("register size must be a positive integer"))?;
+            let parsed = raw
+                .parse::<u32>()
+                .map_err(|_| self.error("register size must be a positive integer"))?;
             if parsed == 0 {
                 return self.syntax("zero-length registers are not supported");
             }
@@ -400,8 +444,14 @@ impl Parser {
         if self.registers.contains_key(&name) {
             return self.syntax(format!("duplicate register name {name}"));
         }
-        let start = if quantum { self.circuit.num_qubits } else { self.circuit.num_clbits };
-        let end = start.checked_add(count).ok_or_else(|| self.error("register size overflows QCI index space"))?;
+        let start = if quantum {
+            self.circuit.num_qubits
+        } else {
+            self.circuit.num_clbits
+        };
+        let end = start
+            .checked_add(count)
+            .ok_or_else(|| self.error("register size overflows QCI index space"))?;
         let indices = (start..end).collect::<Vec<_>>();
         if quantum {
             self.circuit.num_qubits = end;
@@ -426,7 +476,10 @@ impl Parser {
             self.expect_symbol(';')?;
             expanded
         };
-        self.circuit.operations.push(Operation::Barrier { qubits, op_id: None });
+        self.circuit.operations.push(Operation::Barrier {
+            qubits,
+            op_id: None,
+        });
         Ok(())
     }
 
@@ -437,7 +490,9 @@ impl Parser {
         for operand in operands {
             self.require_quantum(&operand)?;
             for qubit in operand.indices {
-                self.circuit.operations.push(Operation::Reset { qubit, op_id: None });
+                self.circuit
+                    .operations
+                    .push(Operation::Reset { qubit, op_id: None });
             }
         }
         Ok(())
@@ -445,24 +500,38 @@ impl Parser {
 
     fn looks_like_measurement_assignment(&self) -> bool {
         let mut i = self.pos;
-        if !matches!(self.tokens.get(i).map(|t| &t.kind), Some(TokenKind::Ident(_))) {
+        if !matches!(
+            self.tokens.get(i).map(|t| &t.kind),
+            Some(TokenKind::Ident(_))
+        ) {
             return false;
         }
         i += 1;
-        if matches!(self.tokens.get(i).map(|t| &t.kind), Some(TokenKind::Symbol('['))) {
+        if matches!(
+            self.tokens.get(i).map(|t| &t.kind),
+            Some(TokenKind::Symbol('['))
+        ) {
             i += 1;
-            if matches!(self.tokens.get(i).map(|t| &t.kind), Some(TokenKind::Number(_))) {
+            if matches!(
+                self.tokens.get(i).map(|t| &t.kind),
+                Some(TokenKind::Number(_))
+            ) {
                 i += 1;
             } else {
                 return false;
             }
-            if !matches!(self.tokens.get(i).map(|t| &t.kind), Some(TokenKind::Symbol(']'))) {
+            if !matches!(
+                self.tokens.get(i).map(|t| &t.kind),
+                Some(TokenKind::Symbol(']'))
+            ) {
                 return false;
             }
             i += 1;
         }
-        matches!(self.tokens.get(i).map(|t| &t.kind), Some(TokenKind::Symbol('=')))
-            && matches!(self.tokens.get(i + 1).map(|t| &t.kind), Some(TokenKind::Ident(s)) if s == "measure")
+        matches!(
+            self.tokens.get(i).map(|t| &t.kind),
+            Some(TokenKind::Symbol('='))
+        ) && matches!(self.tokens.get(i + 1).map(|t| &t.kind), Some(TokenKind::Ident(s)) if s == "measure")
     }
 
     fn parse_measurement_assignment(&mut self) -> Result<(), ImportError> {
@@ -492,7 +561,8 @@ impl Parser {
             let count = if self.consume_symbol('(') {
                 let raw = self.expect_number()?;
                 self.expect_symbol(')')?;
-                raw.parse::<usize>().map_err(|_| self.error("control count must be a positive integer"))?
+                raw.parse::<usize>()
+                    .map_err(|_| self.error("control count must be a positive integer"))?
             } else {
                 1
             };
@@ -502,7 +572,7 @@ impl Parser {
             if modifiers.len().checked_add(count).is_none_or(|n| n > 32) {
                 return self.unsupported("more than 32 gate controls");
             }
-            modifiers.extend(std::iter::repeat(positive).take(count));
+            modifiers.extend(std::iter::repeat_n(positive, count));
             self.expect_symbol('@')?;
         }
 
@@ -545,21 +615,42 @@ impl Parser {
         self.expect_symbol(';')?;
         let expected = modifiers.len() + gate.arity();
         if operands.len() != expected {
-            return self.syntax(format!("{name} expects {expected} scalar operands, found {}", operands.len()));
+            return self.syntax(format!(
+                "{name} expects {expected} scalar operands, found {}",
+                operands.len()
+            ));
         }
         for operand in &operands {
             self.require_quantum(operand)?;
         }
         let width = operands.iter().map(|o| o.indices.len()).max().unwrap_or(1);
-        if operands.iter().any(|o| o.indices.len() != 1 && o.indices.len() != width) {
-            return self.syntax("register operands cannot be broadcast because their widths differ");
+        if operands
+            .iter()
+            .any(|o| o.indices.len() != 1 && o.indices.len() != width)
+        {
+            return self
+                .syntax("register operands cannot be broadcast because their widths differ");
         }
         for lane in 0..width {
-            let scalar = operands.iter().map(|o| o.indices[if o.indices.len() == 1 { 0 } else { lane }]).collect::<Vec<_>>();
-            let controls = modifiers.iter().enumerate().map(|(i, value)| Control { qubit: scalar[i], value: *value }).collect();
+            let scalar = operands
+                .iter()
+                .map(|o| o.indices[if o.indices.len() == 1 { 0 } else { lane }])
+                .collect::<Vec<_>>();
+            let controls = modifiers
+                .iter()
+                .enumerate()
+                .map(|(i, value)| Control {
+                    qubit: scalar[i],
+                    value: *value,
+                })
+                .collect();
             let targets = scalar[modifiers.len()..].to_vec();
             let mut operation = GateOperation::new(gate, targets);
-            operation.params = params.iter().copied().map(Parameter::angle_radians).collect();
+            operation.params = params
+                .iter()
+                .copied()
+                .map(Parameter::angle_radians)
+                .collect();
             operation.controls = controls;
             self.circuit.operations.push(Operation::Gate(operation));
         }
@@ -576,14 +667,20 @@ impl Parser {
 
     fn parse_operand(&mut self) -> Result<Operand, ImportError> {
         let name = self.expect_ident()?;
-        let (quantum, register_indices) = self.registers.get(&name)
+        let (quantum, register_indices) = self
+            .registers
+            .get(&name)
             .map(|register| (register.quantum, register.indices.clone()))
             .ok_or_else(|| self.error(format!("unknown register {name}")))?;
         let indices = if self.consume_symbol('[') {
             let raw = self.expect_number()?;
             self.expect_symbol(']')?;
-            let index = raw.parse::<usize>().map_err(|_| self.error("register index must be a non-negative integer"))?;
-            let value = *register_indices.get(index).ok_or_else(|| self.error(format!("index {index} is outside register {name}")))?;
+            let index = raw
+                .parse::<usize>()
+                .map_err(|_| self.error("register index must be a non-negative integer"))?;
+            let value = *register_indices
+                .get(index)
+                .ok_or_else(|| self.error(format!("index {index} is outside register {name}")))?;
             vec![value]
         } else {
             register_indices
@@ -592,11 +689,19 @@ impl Parser {
     }
 
     fn require_quantum(&self, operand: &Operand) -> Result<(), ImportError> {
-        if operand.quantum { Ok(()) } else { self.syntax("expected a quantum register") }
+        if operand.quantum {
+            Ok(())
+        } else {
+            self.syntax("expected a quantum register")
+        }
     }
 
     fn require_classical(&self, operand: &Operand) -> Result<(), ImportError> {
-        if !operand.quantum { Ok(()) } else { self.syntax("expected a classical bit register") }
+        if !operand.quantum {
+            Ok(())
+        } else {
+            self.syntax("expected a classical bit register")
+        }
     }
 
     fn parse_expression(&mut self) -> Result<f64, ImportError> {
@@ -649,9 +754,13 @@ impl Parser {
             Ok(value)
         } else {
             match self.bump().kind {
-                TokenKind::Number(raw) => raw.parse::<f64>().map_err(|_| self.error("invalid numeric literal")),
+                TokenKind::Number(raw) => raw
+                    .parse::<f64>()
+                    .map_err(|_| self.error("invalid numeric literal")),
                 TokenKind::Ident(name) if name == "pi" => Ok(std::f64::consts::PI),
-                TokenKind::Ident(name) => self.unsupported(&format!("non-constant expression identifier {name}")),
+                TokenKind::Ident(name) => {
+                    self.unsupported(&format!("non-constant expression identifier {name}"))
+                }
                 _ => self.syntax("expected a numeric constant expression"),
             }
         }
@@ -689,7 +798,11 @@ impl Parser {
 
     fn expect_ident_value(&mut self, expected: &str) -> Result<(), ImportError> {
         let actual = self.expect_ident()?;
-        if actual == expected { Ok(()) } else { self.syntax(format!("expected {expected}, found {actual}")) }
+        if actual == expected {
+            Ok(())
+        } else {
+            self.syntax(format!("expected {expected}, found {actual}"))
+        }
     }
 
     fn expect_number(&mut self) -> Result<String, ImportError> {
@@ -709,7 +822,11 @@ impl Parser {
     }
 
     fn expect_symbol(&mut self, expected: char) -> Result<(), ImportError> {
-        if self.consume_symbol(expected) { Ok(()) } else { self.syntax(format!("expected '{expected}'")) }
+        if self.consume_symbol(expected) {
+            Ok(())
+        } else {
+            self.syntax(format!("expected '{expected}'"))
+        }
     }
 
     fn syntax<T>(&self, message: impl Into<String>) -> Result<T, ImportError> {
@@ -772,29 +889,22 @@ mod tests {
 
     #[test]
     fn broadcasts_register_operands() {
-        let circuit = from_openqasm(
-            "OPENQASM 3.0; qubit[2] q; h q; cx q[0], q[1];",
-        )
-        .unwrap();
+        let circuit = from_openqasm("OPENQASM 3.0; qubit[2] q; h q; cx q[0], q[1];").unwrap();
         assert_eq!(circuit.operations.len(), 3);
     }
 
     #[test]
     fn parses_constant_angle_arithmetic() {
-        let circuit = from_openqasm(
-            "OPENQASM 3.0; qubit q; rz(2 * pi / 3) q;",
-        )
-        .unwrap();
-        let Operation::Gate(gate) = &circuit.operations[0] else { panic!("expected gate") };
+        let circuit = from_openqasm("OPENQASM 3.0; qubit q; rz(2 * pi / 3) q;").unwrap();
+        let Operation::Gate(gate) = &circuit.operations[0] else {
+            panic!("expected gate")
+        };
         assert!((gate.params[0].value - 2.0 * std::f64::consts::PI / 3.0).abs() < 1e-14);
     }
 
     #[test]
     fn rejects_dynamic_control_flow_instead_of_dropping_it() {
-        let error = from_openqasm(
-            "OPENQASM 3.0; qubit q; bit c; if (c[0]) { x q; }",
-        )
-        .unwrap_err();
+        let error = from_openqasm("OPENQASM 3.0; qubit q; bit c; if (c[0]) { x q; }").unwrap_err();
         assert!(matches!(error, ImportError::Unsupported { .. }));
     }
 
@@ -813,7 +923,9 @@ mod tests {
     #[test]
     fn exporter_rejects_feature_metadata() {
         let mut circuit = Circuit::new(1);
-        circuit.required_features.push("dynamic.classical_if".into());
+        circuit
+            .required_features
+            .push("dynamic.classical_if".into());
         assert!(matches!(
             to_openqasm(&circuit),
             Err(ExportError::UnsupportedFeatures(_))
