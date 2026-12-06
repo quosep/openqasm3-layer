@@ -502,7 +502,7 @@ impl Parser {
             if modifiers.len().checked_add(count).is_none_or(|n| n > 32) {
                 return self.unsupported("more than 32 gate controls");
             }
-            modifiers.extend(std::iter::repeat_n(positive, count));
+            modifiers.extend(std::iter::repeat(positive).take(count));
             self.expect_symbol('@')?;
         }
 
@@ -576,16 +576,17 @@ impl Parser {
 
     fn parse_operand(&mut self) -> Result<Operand, ImportError> {
         let name = self.expect_ident()?;
-        let register = self.registers.get(&name).ok_or_else(|| self.error(format!("unknown register {name}")))?;
-        let quantum = register.quantum;
+        let (quantum, register_indices) = self.registers.get(&name)
+            .map(|register| (register.quantum, register.indices.clone()))
+            .ok_or_else(|| self.error(format!("unknown register {name}")))?;
         let indices = if self.consume_symbol('[') {
             let raw = self.expect_number()?;
             self.expect_symbol(']')?;
             let index = raw.parse::<usize>().map_err(|_| self.error("register index must be a non-negative integer"))?;
-            let value = *register.indices.get(index).ok_or_else(|| self.error(format!("index {index} is outside register {name}")))?;
+            let value = *register_indices.get(index).ok_or_else(|| self.error(format!("index {index} is outside register {name}")))?;
             vec![value]
         } else {
-            register.indices.clone()
+            register_indices
         };
         Ok(Operand { indices, quantum })
     }
