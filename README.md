@@ -12,7 +12,7 @@ This crate is intentionally a **semantic adapter**, not a simulator and not a cl
 - QCI gates: `id/i`, `x`, `y`, `z`, `h`, `s`, `sdg`, `t`, `tdg`, `rx`, `ry`, `rz`, `cz`, `swap`.
 - `ctrl @` and `negctrl @` gate modifiers, including multiple controls.
 - Constant arithmetic expressions for rotation angles, including `pi`.
-- Measurement assignment, reset, and barriers.
+- Measurement assignment (`c[i] = measure q[j];` and `measure q[j] -> c[i];`), reset, and barriers.
 - Register indexing and whole-register gate/barrier operands where their expansion is unambiguous.
 
 ## Explicitly unsupported
