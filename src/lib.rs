@@ -309,7 +309,7 @@ fn lex(source: &str) -> Result<Vec<Token>, ImportError> {
             });
             continue;
         }
-        if "{}[](),;@+-*/".contains(ch) {
+        if "{}[](),;@+-*/>".contains(ch) {
             tokens.push(Token {
                 kind: TokenKind::Symbol(ch),
                 line,
@@ -370,7 +370,7 @@ impl Parser {
             } else if self.at_ident("reset") {
                 self.parse_reset()?;
             } else if self.at_ident("measure") {
-                return self.unsupported("measurement without an explicit classical destination");
+                self.parse_measurement_arrow()?;
             } else if self.looks_like_measurement_assignment() {
                 self.parse_measurement_assignment()?;
             } else if self.at_ident("if")
@@ -397,6 +397,9 @@ impl Parser {
     }
 
     fn parse_version(&mut self) -> Result<(), ImportError> {
+        if self.pos != 0 {
+            return self.syntax("OPENQASM version declaration must be the first statement");
+        }
         self.bump();
         let version = self.expect_number()?;
         self.expect_symbol(';')?;
@@ -485,16 +488,35 @@ impl Parser {
 
     fn parse_reset(&mut self) -> Result<(), ImportError> {
         self.bump();
-        let operands = self.parse_operand_list()?;
+        let operand = self.parse_operand()?;
         self.expect_symbol(';')?;
-        for operand in operands {
-            self.require_quantum(&operand)?;
-            for qubit in operand.indices {
-                self.circuit
-                    .operations
-                    .push(Operation::Reset { qubit, op_id: None });
-            }
+        self.require_quantum(&operand)?;
+        for qubit in operand.indices {
+            self.circuit
+                .operations
+                .push(Operation::Reset { qubit, op_id: None });
         }
+        Ok(())
+    }
+
+    fn parse_measurement_arrow(&mut self) -> Result<(), ImportError> {
+        self.bump();
+        let source = self.parse_operand()?;
+        self.require_quantum(&source)?;
+        if !self.consume_symbol('-') || !self.consume_symbol('>') {
+            return self.unsupported("measurement without an explicit classical destination");
+        }
+        let target = self.parse_operand()?;
+        self.require_classical(&target)?;
+        self.expect_symbol(';')?;
+        if source.indices.len() != 1 || target.indices.len() != 1 {
+            return self.unsupported("whole-register measurement arrow assignment");
+        }
+        self.circuit.operations.push(Operation::Measure {
+            qubit: source.indices[0],
+            target: target.indices[0],
+            op_id: None,
+        });
         Ok(())
     }
 
@@ -885,6 +907,18 @@ mod tests {
         let emitted = to_openqasm(&circuit).unwrap();
         let imported = from_openqasm(&emitted).unwrap();
         assert_eq!(circuit, imported);
+    }
+
+    #[test]
+    fn imports_openqasm_measurement_arrow_assignment() {
+        let circuit = from_openqasm(
+            "OPENQASM 3.0; qubit q; bit c; h q; measure q -> c;",
+        )
+        .unwrap();
+        assert!(matches!(
+            circuit.operations.last(),
+            Some(Operation::Measure { qubit: 0, target: 0, .. })
+        ));
     }
 
     #[test]
