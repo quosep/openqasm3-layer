@@ -911,13 +911,14 @@ mod tests {
 
     #[test]
     fn imports_openqasm_measurement_arrow_assignment() {
-        let circuit = from_openqasm(
-            "OPENQASM 3.0; qubit q; bit c; h q; measure q -> c;",
-        )
-        .unwrap();
+        let circuit = from_openqasm("OPENQASM 3.0; qubit q; bit c; h q; measure q -> c;").unwrap();
         assert!(matches!(
             circuit.operations.last(),
-            Some(Operation::Measure { qubit: 0, target: 0, .. })
+            Some(Operation::Measure {
+                qubit: 0,
+                target: 0,
+                ..
+            })
         ));
     }
 
