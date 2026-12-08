@@ -1,4 +1,4 @@
-//! Bidirectional adapter between QCI 1.0 and a lossless OpenQASM 3 subset.
+//! Bidirectional adapter between QCI 0.4.0 and a lossless OpenQASM 3 subset.
 
 use std::collections::HashMap;
 
@@ -91,6 +91,9 @@ pub fn to_openqasm(circuit: &Circuit) -> Result<String, ExportError> {
             }
             Operation::Reset { qubit, .. } => {
                 out.push_str(&format!("reset q[{qubit}];\n"));
+            }
+            Operation::IfElse { .. } => {
+                return Err(ExportError::UnsupportedFeatures("dynamic.classical_if".into()));
             }
             Operation::Barrier { qubits, .. } => {
                 if qubits.is_empty() {
