@@ -1,10 +1,10 @@
 [package]
 name = "quosep-openqasm3-layer"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Bidirectional OpenQASM 3 and Quosep QCI adapter"
 license = "Apache-2.0"
 
 [dependencies]
-quosep-qci = { git = "https://github.com/quosep/qci", rev = "e449fa5bc9743557078e98579f15b56059ad557e" }
+quosep-qci = { git = "https://github.com/quosep/qci", rev = "31eeebd29d24e749f08ff4d49d131dfb54da0ba7" }
 thiserror = "2"
