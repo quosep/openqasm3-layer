@@ -895,9 +895,10 @@ mod tests {
         circuit
             .required_features
             .push("dynamic.classical_if".into());
-        let then_block = circuit.add_block(vec![Operation::Gate(
-            quosep_qci::GateOperation::new(Gate::X, vec![0]),
-        )]);
+        let then_block = circuit.add_block(vec![Operation::Gate(quosep_qci::GateOperation::new(
+            Gate::X,
+            vec![0],
+        ))]);
         circuit.operations.push(Operation::IfElse {
             condition: quosep_qci::ClassicalExpression::bit(0),
             then_block,
