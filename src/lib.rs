@@ -887,6 +887,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn rejects_structured_classical_control_without_lossy_export() {
+        let mut circuit = Circuit::new(1);
+        circuit.num_clbits = 1;
+        circuit.required_features.push("dynamic.classical_if".into());
+        let then_block = circuit.add_block(vec![Operation::Gate(
+            quosep_qci::GateOperation::new(Gate::X, vec![0]),
+        )]);
+        circuit.operations.push(Operation::IfElse {
+            condition: quosep_qci::ClassicalExpression::bit(0),
+            then_block,
+            else_block: None,
+            op_id: None,
+        });
+        assert!(matches!(
+            to_openqasm(&circuit),
+            Err(ExportError::UnsupportedFeatures(features))
+                if features == "dynamic.classical_if"
+        ));
+    }
+
+    #[test]
     fn round_trips_all_qci_operation_kinds() {
         let source = r#"
             OPENQASM 3.0;
