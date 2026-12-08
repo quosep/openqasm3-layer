@@ -93,7 +93,9 @@ pub fn to_openqasm(circuit: &Circuit) -> Result<String, ExportError> {
                 out.push_str(&format!("reset q[{qubit}];\n"));
             }
             Operation::IfElse { .. } => {
-                return Err(ExportError::UnsupportedFeatures("dynamic.classical_if".into()));
+                return Err(ExportError::UnsupportedFeatures(
+                    "dynamic.classical_if".into(),
+                ));
             }
             Operation::Barrier { qubits, .. } => {
                 if qubits.is_empty() {
