@@ -892,7 +892,9 @@ mod tests {
     fn rejects_structured_classical_control_without_lossy_export() {
         let mut circuit = Circuit::new(1);
         circuit.num_clbits = 1;
-        circuit.required_features.push("dynamic.classical_if".into());
+        circuit
+            .required_features
+            .push("dynamic.classical_if".into());
         let then_block = circuit.add_block(vec![Operation::Gate(
             quosep_qci::GateOperation::new(Gate::X, vec![0]),
         )]);
