@@ -5,6 +5,8 @@ edition = "2021"
 description = "Bidirectional OpenQASM 3 and Quosep QCI adapter"
 repository = "https://github.com/quosep/openqasm3-layer"
 license = "Apache-2.0"
+readme = "README.md"
+keywords = ["openqasm3", "quantum", "circuit", "interop", "quosep"]
 
 [dependencies]
 quosep-qci = { version = "0.4.0", git = "https://github.com/quosep/qci", rev = "31eeebd29d24e749f08ff4d49d131dfb54da0ba7" }
